@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runner Rush</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      background: linear-gradient(to bottom, #87ceeb 0%, #dff6ff 45%, #8fd694 45%, #5b8c42 100%);
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #cityBg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top, rgba(0,0,0,0.08), rgba(0,0,0,0.02)),
+        linear-gradient(to bottom, #87ceeb 0%, #c8efff 48%, #8fd694 48%, #5b8c42 100%);
+      z-index: 0;
+    }
+
+    .building {
+      position: absolute;
+      bottom: 38%;
+      background: #6d7280;
+      border: 3px solid #49505e;
+      border-bottom: none;
+      z-index: 1;
+    }
+
+    .window {
+      position: absolute;
+      width: 12px;
+      height: 16px;
+      background: #ffe28a;
+      border: 1px solid rgba(0,0,0,0.2);
+    }
+
+    #hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 50;
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+      font-size: 22px;
+      font-weight: bold;
+      line-height: 1.5;
+    }
+
+    #message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      background: rgba(0,0,0,0.45);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #messageBox {
+      background: rgba(0,0,0,0.78);
+      padding: 30px;
+      border-radius: 18px;
+      max-width: 680px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    #messageBox h1 {
+      margin-bottom: 14px;
+      font-size: 38px;
+    }
+
+    #messageBox p {
+      font-size: 20px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #road {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 420px;
+      height: 100%;
+      background: linear-gradient(to bottom, #666, #444);
+      border-left: 8px solid #ddd;
+      border-right: 8px solid #ddd;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .track {
+      position: absolute;
+      top: 0;
+      width: 18px;
+      height: 100%;
+      background: linear-gradient(to right, #5b3c18, #7a5222, #5b3c18);
+      opacity: 0.45;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .track.leftRail { left: 18px; }
+    .track.leftRail2 { left: 122px; }
+    .track.midRail { left: 149px; }
+    .track.midRail2 { left: 253px; }
+    .track.rightRail { left: 280px; }
+    .track.rightRail2 { left: 384px; }
+
+    .lane-line {
+      position: absolute;
+      top: 0;
+      width: 6px;
+      height: 100%;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 20px,
+        rgba(255,255,255,0.9) 20px 50px
+      );
+      animation: moveRoad 0.35s linear infinite;
+      z-index: 7;
+    }
+
+    .lane1 {
+      left: 33.33%;
+      transform: translateX(-50%);
+    }
+
+    .lane2 {
+      left: 66.66%;
+      transform: translateX(-50%);
+    }
+
+    @keyframes moveRoad {
+      from { background-position-y: 0; }
+      to { background-position-y: 70px; }
+    }
+
+    #groundGlow {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 460px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(255,255,255,0.12), transparent 70%);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    #wall {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 520px;
+      height: 170px;
+      bottom: 110px;
+      background: linear-gradient(to bottom, #e1e1e1, #c6c6c6);
+      border: 4px solid #8c8c8c;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    #graffiti {
+      position: absolute;
+      inset: 0;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      letter-spacing: 3px;
+      color: #ff2bd6;
+      text-shadow:
+        4px 4px 0 #00e5ff,
+        -4px -4px 0 #ffe600,
+        2px 2px 0 #111;
+      opacity: 0.95;
+      transform: rotate(-5deg);
+    }
+
+    #paintSplats {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .splat {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.9;
+    }
+
+    #introScene {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    #sprayCan {
+      position: absolute;
+      width: 26px;
+      height: 48px;
+      background: linear-gradient(to bottom, #444, #999);
+      border-radius: 8px;
+      border: 2px solid #222;
+      left: 50%;
+      bottom: 200px;
+      transform: translateX(75px) rotate(-18deg);
+      z-index: 66;
+    }
+
+    #sprayMist {
+      position: absolute;
+      width: 120px;
+      height: 70px;
+      left: 50%;
+      bottom: 205px;
+      transform: translateX(5px);
+      background: radial-gradient(circle at left center, rgba(255,255,255,0.95), rgba(255,0,200,0.2), transparent 70%);
+      opacity: 0;
+      filter: blur(4px);
+      z-index: 65;
+    }
+
+    .character {
+      position: absolute;
+      width: 62px;
+      height: 90px;
+      z-index: 25;
+      transition: left 0.12s ease;
+    }
+
+    .runner-body {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .head {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      background: #ffd39b;
+      border-radius: 50%;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 0;
+      border: 2px solid rgba(0,0,0,0.15);
+    }
+
+    .torso {
+      position: absolute;
+      width: 26px;
+      height: 34px;
+      border-radius: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 24px;
+    }
+
+    .arm {
+      position: absolute;
+      width: 10px;
+      height: 28px;
+      background: #ffd39b;
+      top: 28px;
+      border-radius: 8px;
+      transform-origin: top center;
+      animation: swing 0.3s infinite alternate;
+    }
+
+    .arm.left { left: 10px; }
+    .arm.right { right: 10px; animation-delay: 0.15s; }
+
+    .leg {
+      position: absolute;
+      width: 10px;
+      height: 32px;
+      top: 54px;
+      border-radius: 8px;
+      transform-origin: top center;
+      animation: swing 0.3s infinite alternate;
+    }
+
+    .leg.left { left: 18px; }
+    .leg.right { right: 18px; animation-delay: 0.15s; }
+
+    @keyframes swing {
+      from { transform: rotate(-20deg); }
+      to { transform: rotate(20deg); }
+    }
+
+    #player {
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+    }
+
+    #player .torso {
+      background: #ff4d4d;
+    }
+
+    #player .leg {
+      background: #1f3c88;
+    }
+
+    #chaser {
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.72);
+      opacity: 0.92;
+      z-index: 12;
+      pointer-events: none;
+      filter: blur(0.2px);
+    }
+
+    #chaser .head {
+      background: #f3c995;
+    }
+
+    #chaser .torso {
+      background: #203f7a;
+    }
+
+    #chaser .leg {
+      background: #111827;
+    }
+
+    #chaserHat {
+      position: absolute;
+      width: 34px;
+      height: 10px;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #203f7a;
+      border-radius: 8px 8px 2px 2px;
+    }
+
+    #chaserBadge {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: 31px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: gold;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    }
+
+    .jumping {
+      animation: jumpAnim 0.7s ease;
+    }
+
+    @keyframes jumpAnim {
+      0%   { bottom: 70px; }
+      50%  { bottom: 200px; }
+      100% { bottom: 70px; }
+    }
+
+    .sliding {
+      height: 52px !important;
+      width: 80px !important;
+      bottom: 70px !important;
+    }
+
+    .obstacle {
+      position: absolute;
+      border-radius: 12px;
+      left: 0;
+      z-index: 20;
+    }
+
+    .barrier {
+      width: 70px;
+      height: 72px;
+      background: linear-gradient(to bottom, #ffb347, #ff7b00);
+      border: 4px solid #8a4f00;
+      box-shadow: inset 0 0 10px rgba(255,255,255,0.25);
+    }
+
+    .duck {
+      width: 70px;
+      height: 30px;
+      background: linear-gradient(to bottom, #b22222, #7f0000);
+      border: 4px solid #330000;
+    }
+
+    .train {
+      width: 110px;
+      height: 180px;
+      background: linear-gradient(to bottom, #9499a5, #5f6672);
+      border: 4px solid #313842;
+      border-radius: 14px;
+      box-shadow: inset 0 0 12px rgba(255,255,255,0.15);
+      overflow: hidden;
+    }
+
+    .train::before {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 76px;
+      height: 32px;
+      background: #bfe8ff;
+      border: 3px solid #1d2b36;
+      border-radius: 8px;
+    }
+
+    .train::after {
+      content: "";
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 74px;
+      height: 18px;
+      background: #ffd54d;
+      border-radius: 6px;
+      box-shadow:
+        -28px -70px 0 -2px #2f3c48,
+        28px -70px 0 -2px #2f3c48,
+        0 -70px 0 0 #2f3c48,
+        -28px -36px 0 -2px #2f3c48,
+        28px -36px 0 -2px #2f3c48,
+        0 -36px 0 0 #2f3c48;
+    }
+
+    .coin {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      background: radial-gradient(circle at 30% 30%, #fff8a6, #ffd700 60%, #c99a00 100%);
+      border-radius: 50%;
+      border: 3px solid #b8860b;
+      z-index: 19;
+      animation: coinSpin 0.5s linear infinite alternate;
+    }
+
+    @keyframes coinSpin {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0.55); }
+    }
+
+    #controls {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      z-index: 50;
+      color: white;
+      text-shadow: 1px 1px 3px black;
+      font-size: 16px;
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    #introCaption {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 300px;
+      z-index: 70;
+      color: white;
+      font-size: 26px;
+      font-weight: bold;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="cityBg"></div>
+
+    <div class="building" style="left: calc(50% - 420px); width: 120px; height: 230px;">
+      <div class="window" style="left:16px; top:20px;"></div>
+      <div class="window" style="left:48px; top:20px;"></div>
+      <div class="window" style="left:80px; top:20px;"></div>
+      <div class="window" style="left:16px; top:55px;"></div>
+      <div class="window" style="left:48px; top:55px;"></div>
+      <div class="window" style="left:80px; top:55px;"></div>
+      <div class="window" style="left:16px; top:90px;"></div>
+      <div class="window" style="left:48px; top:90px;"></div>
+      <div class="window" style="left:80px; top:90px;"></div>
+    </div>
+
+    <div class="building" style="left: calc(50% + 300px); width: 140px; height: 270px;">
+      <div class="window" style="left:18px; top:20px;"></div>
+      <div class="window" style="left:56px; top:20px;"></div>
+      <div class="window" style="left:94px; top:20px;"></div>
+      <div class="window" style="left:18px; top:60px;"></div>
+      <div class="window" style="left:56px; top:60px;"></div>
+      <div class="window" style="left:94px; top:60px;"></div>
+      <div class="window" style="left:18px; top:100px;"></div>
+      <div class="window" style="left:56px; top:100px;"></div>
+      <div class="window" style="left:94px; top:100px;"></div>
+    </div>
+
+    <div id="wall">
+      <div id="paintSplats">
+        <div class="splat" style="width:44px;height:44px;left:42px;top:42px;background:#00d5ff;"></div>
+        <div class="splat" style="width:30px;height:30px;left:120px;top:90px;background:#ff3fcf;"></div>
+        <div class="splat" style="width:50px;height:50px;right:90px;top:28px;background:#ffe600;"></div>
+        <div class="splat" style="width:32px;height:32px;right:160px;top:96px;background:#2cff6f;"></div>
+      </div>
+      <div id="graffiti">RUN!</div>
+    </div>
+
+    <div id="road">
+      <div class="track leftRail"></div>
+      <div class="track leftRail2"></div>
+      <div class="track midRail"></div>
+      <div class="track midRail2"></div>
+      <div class="track rightRail"></div>
+      <div class="track rightRail2"></div>
+
+      <div class="lane-line lane1"></div>
+      <div class="lane-line lane2"></div>
+
+      <div id="player" class="character">
+        <div class="runner-body">
+          <div class="head"></div>
+          <div class="torso"></div>
+          <div class="arm left"></div>
+          <div class="arm right"></div>
+          <div class="leg left"></div>
+          <div class="leg right"></div>
+        </div>
+      </div>
+
+      <div id="chaser" class="character hidden">
+        <div class="runner-body">
+          <div class="head"></div>
+          <div id="chaserHat"></div>
+          <div class="torso"></div>
+          <div id="chaserBadge"></div>
+          <div class="arm left"></div>
+          <div class="arm right"></div>
+          <div class="leg left"></div>
+          <div class="leg right"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="introScene">
+      <div id="sprayCan"></div>
+      <div id="sprayMist"></div>
+    </div>
+
+    <div id="introCaption">You got caught spray painting... RUN!</div>
+
+    <div id="groundGlow"></div>
+
+    <div id="hud">
+      <div>Time: <span id="time">0.0</span>s / 100s</div>
+      <div>Coins: <span id="coins">0</span></div>
+      <div>Speed: <span id="speed">1.0</span>x</div>
+    </div>
+
+    <div id="message">
+      <div id="messageBox">
+        <h1>Runner Rush</h1>
+        <p>You start by spray painting a wall.</p>
+        <p>A police officer chases from farther behind now.</p>
+        <p>Trains are in the game too.</p>
+        <p>Move: ← → or A / D</p>
+        <p>Jump: ↑ or W or Space</p>
+        <p>Slide: ↓ or S</p>
+        <p>Survive for 100 seconds to win.</p>
+        <p>Press <strong>Enter</strong> to start.</p>
+      </div>
+    </div>
+
+    <div id="controls">
+      Survive 100 seconds<br>
+      Avoid trains by changing lanes<br>
+      Enter = start / restart
+    </div>
+  </div>
+
+  <script>
+    const road = document.getElementById("road");
+    const player = document.getElementById("player");
+    const chaser = document.getElementById("chaser");
+    const message = document.getElementById("message");
+    const messageBox = document.getElementById("messageBox");
+    const timeDisplay = document.getElementById("time");
+    const coinDisplay = document.getElementById("coins");
+    const speedDisplay = document.getElementById("speed");
+    const sprayMist = document.getElementById("sprayMist");
+    const sprayCan = document.getElementById("sprayCan");
+    const introCaption = document.getElementById("introCaption");
+    const introScene = document.getElementById("introScene");
+
+    const lanes = [70, 210, 350];
+    let laneIndex = 1;
+
+    let gameRunning = false;
+    let introPlaying = false;
+    let isJumping = false;
+    let isSliding = false;
+
+    let obstacles = [];
+    let coins = [];
+
+    let scoreCoins = 0;
+    let startTime = 0;
+    let lastFrame = 0;
+    let spawnTimer = 0;
+    let coinTimer = 0;
+    let obstacleSpeed = 420;
+
+    const survivalGoal = 100;
+
+    function setPlayerLane() {
+      player.style.left = lanes[laneIndex] + "px";
+      chaser.style.left = lanes[laneIndex] + "px";
+    }
+
+    setPlayerLane();
+
+    function clearObjects() {
+      obstacles.forEach(obj => obj.el.remove());
+      coins.forEach(obj => obj.el.remove());
+      obstacles = [];
+      coins = [];
+    }
+
+    function resetGame() {
+      clearObjects();
+
+      laneIndex = 1;
+      setPlayerLane();
+
+      gameRunning = false;
+      introPlaying = false;
+      isJumping = false;
+      isSliding = false;
+
+      player.classList.remove("jumping", "sliding");
+      chaser.classList.add("hidden");
+
+      scoreCoins = 0;
+      startTime = 0;
+      lastFrame = 0;
+      spawnTimer = 0;
+      coinTimer = 0;
+      obstacleSpeed = 420;
+
+      timeDisplay.textContent = "0.0";
+      coinDisplay.textContent = "0";
+      speedDisplay.textContent = "1.0";
+
+      sprayMist.style.opacity = "0";
+      sprayCan.style.opacity = "1";
+      introScene.classList.remove("hidden");
+      introCaption.style.opacity = "0";
+
+      message.classList.remove("hidden");
+      messageBox.innerHTML = `
+        <h1>Runner Rush</h1>
+        <p>You start by spray painting a wall.</p>
+        <p>A police officer chases from farther behind now.</p>
+        <p>Trains are in the game too.</p>
+        <p>Move: ← → or A / D</p>
+        <p>Jump: ↑ or W or Space</p>
+        <p>Slide: ↓ or S</p>
+        <p>Survive for 100 seconds to win.</p>
+        <p>Press <strong>Enter</strong> to start.</p>
+      `;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function playIntro() {
+      if (introPlaying || gameRunning) return;
+      introPlaying = true;
+      message.classList.add("hidden");
+      clearObjects();
+
+      laneIndex = 1;
+      setPlayerLane();
+      chaser.classList.add("hidden");
+      introScene.classList.remove("hidden");
+
+      sprayMist.style.opacity = "0";
+      introCaption.style.opacity = "0";
+      sprayCan.style.opacity = "1";
+
+      for (let i = 0; i < 5; i++) {
+        sprayMist.style.opacity = "0.95";
+        await sleep(180);
+        sprayMist.style.opacity = "0";
+        await sleep(120);
+      }
+
+      introCaption.style.opacity = "1";
+      await sleep(900);
+
+      chaser.classList.remove("hidden");
+      await sleep(700);
+
+      introCaption.style.opacity = "0";
+      sprayCan.style.opacity = "0";
+      sprayMist.style.opacity = "0";
+      introScene.classList.add("hidden");
+
+      introPlaying = false;
+      startGame();
+    }
+
+    function startGame() {
+      clearObjects();
+
+      gameRunning = true;
+      isJumping = false;
+      isSliding = false;
+      scoreCoins = 0;
+      startTime = performance.now();
+      lastFrame = performance.now();
+      spawnTimer = 0;
+      coinTimer = 0;
+      obstacleSpeed = 420;
+
+      timeDisplay.textContent = "0.0";
+      coinDisplay.textContent = "0";
+      speedDisplay.textContent = "1.0";
+
+      chaser.classList.remove("hidden");
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endGame(win) {
+      gameRunning = false;
+      introPlaying = false;
+      introScene.classList.add("hidden");
+
+      message.classList.remove("hidden");
+
+      if (win) {
+        messageBox.innerHTML = `
+          <h1>You Win!</h1>
+          <p>You escaped the police officer and survived all 100 seconds.</p>
+          <p>Coins collected: <strong>${scoreCoins}</strong></p>
+          <p>Press <strong>Enter</strong> to play again.</p>
+        `;
+      } else {
+        const survived = ((performance.now() - startTime) / 1000).toFixed(1);
+        messageBox.innerHTML = `
+          <h1>Game Over</h1>
+          <p>You got caught after <strong>${survived}</strong> seconds.</p>
+          <p>Coins collected: <strong>${scoreCoins}</strong></p>
+          <p>Press <strong>Enter</strong> to try again.</p>
+        `;
+      }
+    }
+
+    function moveLeft() {
+      if (!gameRunning) return;
+      if (laneIndex > 0) {
+        laneIndex--;
+        setPlayerLane();
+      }
+    }
+
+    function moveRight() {
+      if (!gameRunning) return;
+      if (laneIndex < 2) {
+        laneIndex++;
+        setPlayerLane();
+      }
+    }
+
+    function jump() {
+      if (!gameRunning || isJumping || isSliding) return;
+      isJumping = true;
+      player.classList.add("jumping");
+      setTimeout(() => {
+        player.classList.remove("jumping");
+        isJumping = false;
+      }, 700);
+    }
+
+    function slide() {
+      if (!gameRunning || isSliding || isJumping) return;
+      isSliding = true;
+      player.classList.add("sliding");
+      setTimeout(() => {
+        player.classList.remove("sliding");
+        isSliding = false;
+      }, 700);
+    }
+
+    function spawnObstacle() {
+      const r = Math.random();
+      let type;
+      if (r < 0.56) type = "barrier";
+      else if (r < 0.82) type = "duck";
+      else type = "train";
+
+      const lane = Math.floor(Math.random() * 3);
+
+      const el = document.createElement("div");
+      el.classList.add("obstacle", type);
+
+      let width = 70;
+      let height = 72;
+      let startY = -100;
+
+      if (type === "duck") {
+        width = 70;
+        height = 30;
+        startY = -70;
+      } else if (type === "train") {
+        width = 110;
+        height = 180;
+        startY = -220;
+      }
+
+      el.style.width = width + "px";
+      el.style.height = height + "px";
+      el.style.left = (lanes[lane] - width / 2) + "px";
+      el.style.top = startY + "px";
+
+      road.appendChild(el);
+
+      obstacles.push({
+        el,
+        lane,
+        y: startY,
+        type,
+        width,
+        height
+      });
+    }
+
+    function spawnCoin() {
+      const lane = Math.floor(Math.random() * 3);
+
+      const el = document.createElement("div");
+      el.classList.add("coin");
+      el.style.left = (lanes[lane] - 17) + "px";
+      el.style.top = "-50px";
+
+      road.appendChild(el);
+
+      coins.push({
+        el,
+        lane,
+        y: -50,
+        width: 34,
+        height: 34
+      });
+    }
+
+    function collides(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    function getPlayerHitbox() {
+      const roadHeight = road.clientHeight;
+      const width = isSliding ? 80 : 62;
+      const height = isSliding ? 52 : 90;
+      const bottomPos = isJumping ? 200 : 70;
+
+      return {
+        x: lanes[laneIndex] - width / 2,
+        y: roadHeight - bottomPos - height,
+        width,
+        height
+      };
+    }
+
+    function updateChaser(elapsed) {
+      const progress = elapsed / survivalGoal;
+      const chaseBottom = -18 + (1 - progress) * 8;
+      chaser.style.bottom = chaseBottom + "px";
+    }
+
+    function updateObjects(delta) {
+      const playerBox = getPlayerHitbox();
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obj = obstacles[i];
+        obj.y += obstacleSpeed * delta;
+        obj.el.style.top = obj.y + "px";
+
+        const obstacleBox = {
+          x: lanes[obj.lane] - obj.width / 2,
+          y: obj.y,
+          width: obj.width,
+          height: obj.height
+        };
+
+        if (obj.lane === laneIndex && collides(playerBox, obstacleBox)) {
+          if (obj.type === "barrier" && isJumping) {
+          } else if (obj.type === "duck" && isSliding) {
+          } else {
+            endGame(false);
+            return;
+          }
+        }
+
+        if (obj.y > road.clientHeight + 220) {
+          obj.el.remove();
+          obstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const coin = coins[i];
+        coin.y += obstacleSpeed * delta;
+        coin.el.style.top = coin.y + "px";
+
+        const coinBox = {
+          x: lanes[coin.lane] - coin.width / 2,
+          y: coin.y,
+          width: coin.width,
+          height: coin.height
+        };
+
+        if (coin.lane === laneIndex && collides(playerBox, coinBox)) {
+          scoreCoins++;
+          coinDisplay.textContent = scoreCoins;
+          coin.el.remove();
+          coins.splice(i, 1);
+          continue;
+        }
+
+        if (coin.y > road.clientHeight + 60) {
+          coin.el.remove();
+          coins.splice(i, 1);
+        }
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!gameRunning) return;
+
+      const delta = Math.min((timestamp - lastFrame) / 1000, 0.033);
+      lastFrame = timestamp;
+
+      const elapsed = (timestamp - startTime) / 1000;
+      timeDisplay.textContent = elapsed.toFixed(1);
+
+      if (elapsed >= survivalGoal) {
+        endGame(true);
+        return;
+      }
+
+      obstacleSpeed = 420 + elapsed * 3.5;
+      speedDisplay.textContent = (obstacleSpeed / 420).toFixed(1);
+
+      spawnTimer += delta;
+      coinTimer += delta;
+
+      const spawnRate = Math.max(0.52, 1.08 - elapsed * 0.004);
+      const coinRate = 0.9;
+
+      if (spawnTimer >= spawnRate) {
+        spawnObstacle();
+        spawnTimer = 0;
+      }
+
+      if (coinTimer >= coinRate) {
+        if (Math.random() < 0.68) spawnCoin();
+        coinTimer = 0;
+      }
+
+      updateChaser(elapsed);
+      updateObjects(delta);
+
+      if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+
+      if (e.key === "Enter") {
+        if (!gameRunning && !introPlaying) {
+          playIntro();
+        }
+        return;
+      }
+
+      if (!gameRunning) return;
+
+      if (e.key === "ArrowLeft" || key === "a") moveLeft();
+      if (e.key === "ArrowRight" || key === "d") moveRight();
+      if (e.key === "ArrowUp" || key === "w" || e.key === " ") jump();
+      if (e.key === "ArrowDown" || key === "s") slide();
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>

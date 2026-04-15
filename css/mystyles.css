@@ -1,0 +1,28 @@
+p{
+    font-weight: bold;
+    font-size: 26px;
+}
+
+#top{
+    text-decoration: underline;
+}
+
+.emphasizedText{
+    font-style: italic; 
+    color: rgb(255, 153, 153);
+}
+
+body{
+    background-color: rgb(117, 117, 117);
+    font-family:'Courier New', Courier, monospace;
+    text-align: center;
+    border: 5px solid rgb(0, 0, 0);
+    margin: 50px;
+    padding: 20px;
+}
+
+ol, ul {
+  text-align: left;
+  width: fit-content;
+  margin: 0 auto;
+}
