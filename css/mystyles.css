@@ -14,7 +14,7 @@ p{
 
 body{
     background-color: rgb(117, 117, 117);
-    font-family:'Courier New', Courier, monospace;
+    font-family: 'Courier New', Courier, monospace;
     text-align: center;
     border: 5px solid rgb(0, 0, 0);
     margin: 50px;
@@ -22,7 +22,22 @@ body{
 }
 
 ol, ul {
-  text-align: left;
-  width: fit-content;
-  margin: 0 auto;
+    text-align: left;
+    width: fit-content;
+    margin: 0 auto;
+}
+
+.header {
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.content {
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.footer {
+    padding: 20px;
+    margin-top: 20px;
 }
